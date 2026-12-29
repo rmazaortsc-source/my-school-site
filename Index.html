@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نکستا | آموزش هنرستان</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1d2333;--muted:#6b7288;--line:#e3e7f0;--main:#4f46e5;--soft:#eeedfd;--ok:#15803d;--bad:#dc2626;font-size:16px}
+body.dark{--bg:#10131c;--card:#1a1f2d;--text:#eef0f7;--muted:#9aa2b8;--line:#2b3244;--main:#8b85ff;--soft:#262a48;--ok:#4ade80;--bad:#f87171}
+body.calm *{transition:none!important;animation:none!important}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header b{color:var(--main);font-size:1.3rem;cursor:pointer}
+main{max-width:900px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin-bottom:8px}h2{font-size:1.2rem;margin:4px 0 12px}h3{font-size:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.grid .card{margin:0}
+.tile{cursor:pointer;text-align:center;transition:transform .2s}.tile:active{transform:scale(.95)}
+.tile i{font-style:normal;font-size:2rem;display:block}
+.hero{text-align:center;padding:40px 16px;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border-radius:22px;margin-bottom:16px}
+button{font:inherit;background:var(--main);color:#fff;border:0;border-radius:10px;padding:7px 16px;cursor:pointer;margin:4px 0 4px 4px}
+button.alt{background:var(--soft);color:var(--main)}
+button:disabled{opacity:.4}
+input,select,textarea{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin:4px 0 10px}
+input[type=checkbox]{width:auto;margin-left:8px}
+label{display:block}
+.muted{color:var(--muted);font-size:.9rem}
+.err{color:var(--bad)}.ok{color:var(--ok)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:6px 0}
+.bar span{display:block;height:100%;background:var(--main)}
+.opt{display:block;width:100%;text-align:right;background:var(--soft);color:var(--text);border:2px solid transparent;padding:10px}
+.opt.sel{border-color:var(--main)}
+#game{position:relative;height:320px;overflow:hidden;background:var(--soft);border-radius:16px;touch-action:manipulation}
+#ball{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--main);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;cursor:pointer}
+#toast{position:fixed;bottom:20px;right:50%;transform:translateX(50%);background:#111827;color:#fff;padding:8px 18px;border-radius:20px;display:none;z-index:9;white-space:nowrap}
+</style>
+</head>
+<body>
+<header><b onclick="go(S.user?'dash':'home')">نکستا 🎓</b><div id="nav"></div></header>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>window.onerror=function(m,u,l){document.getElementById("app").textContent="خطا در خط "+l+": "+m}</script>
+<script>
+// ---------- داده‌های نمونه ----------
+const GENERAL=['فارسی','ریاضی','زبان انگلیسی','تعلیمات دینی'];
+const SPECIAL=['دانش فنی','نگهداری سیستم','راه‌اندازی سیستم','نقشه‌کشی','ارائه خدمات'];
+const COURSES=GENERAL.concat(SPECIAL);
+const PODS=['پودمان اول','پودمان دوم','پودمان سوم'];
+const KINDS=['فیلم','جزوه','تمرین'];
+const QUIZ={
+ 'ریاضی':[['حاصل ۳ × (۴ + ۲) چیست؟',['۱۴','۱۸','۲۴'],1],['ریشه دوم ۸۱ کدام است؟',['۸','۹','۱۱'],1],['۲۵ درصد ۲۰۰ چند است؟',['۲۵','۴۰','۵۰'],2]],
+ 'زبان انگلیسی':[['معنی Book چیست؟',['کتاب','میز','پنجره'],0],['گذشته go کدام است؟',['goed','went','gone'],1],['I ___ a student.',['is','are','am'],2]],
+ 'نگهداری سیستم':[['کدام قطعه حافظه موقت است؟',['RAM','SSD','HDD'],0],['خمیر سیلیکون کجا استفاده می‌شود؟',['بین CPU و خنک‌کننده','روی رم','داخل هارد'],0],['پیش از باز کردن کیس چه باید کرد؟',['قطع برق','روشن کردن سیستم','نصب ویندوز'],0]],
+ 'default':[['بهترین زمان مرور درس کدام است؟',['فقط شب امتحان','به‌صورت منظم','هیچ‌وقت'],1],['پیش از آزمون پودمان بهتر است...',['تمرین‌ها حل شوند','درس رها شود','جزوه حذف شود'],0],['برای رفع اشکال از چه کسی کمک می‌گیریم؟',['معلم','هیچ‌کس','فرقی ندارد'],0]]
+};
+const MENU=[['courses','📚','درس‌های من'],['files','🎬','فیلم‌ها و جزوه‌ها'],['exams','📝','نمونه‌سؤال و آزمون'],['teachers','👩‍🏫','معلمان و مدارس'],['progress','📈','پیشرفت تحصیلی'],['favs','⭐','علاقه‌مندی‌ها'],['notes','🔔','اعلان‌ها و پیام‌ها'],['settings','⚙️','تنظیمات'],['games','🎮','بازی و امتیازات'],['support','🎧','پشتیبانی']];
+
+// ---------- ذخیره‌سازی ----------
+const DEF={user:null,done:{},seen:{},favs:[],results:[],points:0,log:[],tickets:[],read:[],recent:[],set:{dark:false,calm:false,size:16,goal:30,remind:'18:00',exam:true,task:true,msg:true}};
+let S=JSON.parse(JSON.stringify(DEF));
+try{const d=JSON.parse(localStorage.getItem('nexta'));if(d)S=Object.assign(S,d)}catch(e){}
+const save=()=>{try{localStorage.setItem('nexta',JSON.stringify(S))}catch(e){}};
+
+// ---------- ابزارها ----------
+const $=id=>document.getElementById(id);
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const en=t=>t.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+const bar=p=>`<div class="bar"><span style="width:${p}%"></span></div>`;
+const tile=(a,i,t,s='')=>`<div class="card tile" onclick="${a}"><i>${i}</i><h3>${t}</h3><div class="muted">${s}</div></div>`;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',2000)}
+function addPoints(n,why){S.points+=n;S.log.unshift(`${why} (+${fa(n)})`);S.log=S.log.slice(0,20);save()}
+function apply(){document.body.className=(S.set.dark?'dark ':'')+(S.set.calm?'calm':'');document.documentElement.style.fontSize=S.set.size+'px'}
+const key=(c,p,k)=>c+'|'+p+'|'+k;
+function pct(c,p){const pods=p===undefined?[0,1,2]:[p];let n=0;pods.forEach(i=>KINDS.forEach((_,k)=>{if(S.done[key(c,i,k)])n++}));return Math.round(n*100/(pods.length*KINDS.length))}
+const status=(c,p)=>{const v=pct(c,p);return v==100?'✅ تکمیل‌شده':v||S.seen[c+'|'+p]?'🟡 در حال یادگیری':'⚪ مشاهده‌نشده'};
+
+// ---------- مسیریابی ----------
+let page='home',arg=[];
+function go(p,...a){page=p;arg=a;render();scrollTo(0,0)}
+function render(){
+ apply();
+ if(!S.user&&!['home','login'].includes(page))page='home';
+ $('nav').innerHTML=S.user?(page!='dash'?`<button class="alt" onclick="go('dash')">داشبورد</button>`:''):`<button onclick="go('login')">ورود / ثبت‌نام</button>`;
+ $('app').innerHTML=V[page](...arg);
+}
+
+// ---------- ورود ----------
+let code='',temp={};
+function sendCode(){
+ const name=$('name').value.trim(),phone=en($('phone').value);
+ if(!name)return $('msg').textContent='نام خود را وارد کنید.';
+ if(!/^09\d{9}$/.test(phone))return $('msg').textContent='شماره باید ۱۱ رقم باشد و با ۰۹ شروع شود.';
+ temp={name,phone,school:$('school').value.trim()||'هنرستان نمونه',major:$('major').value,grade:$('grade').value};
+ newCode();go('login',2);
+}
+function newCode(){code=String(Math.floor(1000+Math.random()*9000));toast('کد آزمایشی: '+code)}
+function verify(){
+ if(en($('otp').value)!==code)return $('msg').textContent='کد وارد شده درست نیست.';
+ S.user=temp;save();toast('خوش آمدید!');go('dash');
+}
+
+// ---------- صفحه‌ها ----------
+const V={
+home:()=>`<div class="hero"><h1>نکستا</h1><p>یادگیری منظم، تعاملی و مخصوص هنرجویان هنرستان</p><button class="alt" onclick="go('${S.user?'dash':'login'}')">شروع یادگیری</button></div>
+<div class="grid">${[['📚','درس‌های پودمانی'],['🎬','فیلم و جزوه'],['📝','آزمون آنلاین'],['🎮','بازی و امتیاز']].map(x=>tile("go('login')",...x)).join('')}</div>`,
+
+login:(step=1)=>step==1?`<div class="card"><h2>ورود / ثبت‌نام</h2>
+<label>نام و نام خانوادگی<input id="name"></label>
+<label>شماره همراه<input id="phone" inputmode="numeric" placeholder="09123456789"></label>
+<label>نام مدرسه<input id="school"></label>
+<label>رشته<select id="major"><option>شبکه و نرم‌افزار رایانه</option><option>سایر رشته‌ها</option></select></label>
+<label>پایه<select id="grade"><option>دهم</option><option>یازدهم</option><option>دوازدهم</option></select></label>
+<div id="msg" class="err"></div><button onclick="sendCode()">دریافت کد تأیید</button></div>`
+:`<div class="card"><h2>کد تأیید</h2><p class="muted">نسخه آزمایشی است و پیامک ارسال نمی‌شود. کد شما: <b>${code}</b></p>
+<input id="otp" inputmode="numeric" maxlength="4"><div id="msg" class="err"></div>
+<button onclick="verify()">تأیید و ورود</button><button class="alt" onclick="newCode();go('login',2)">ارسال مجدد</button><button class="alt" onclick="go('login')">بازگشت</button></div>`,
+
+dash:()=>{const u=S.user,r=S.recent[0];return `<div class="card row"><div><h2>سلام ${esc(u.name)} 👋</h2><div class="muted">${esc(u.school)} · ${esc(u.major)} · پایه ${esc(u.grade)}</div></div><div>⭐ ${fa(S.points)} امتیاز</div></div>
+${r?`<div class="card row"><span>ادامه آخرین درس: ${COURSES[r[0]]}، ${PODS[r[1]]}</span><button onclick="go('pod',${r[0]},${r[1]})">ادامه</button></div>`:''}
+<div class="grid">${MENU.map(m=>tile(`go('${m[0]}')`,m[1],m[2])).join('')}</div>`},
+
+courses:()=>`<h1>درس‌های من</h1>${[['درس‌های عمومی',GENERAL],['درس‌های تخصصی',SPECIAL]].map(g=>`<h2>${g[0]}</h2><div class="grid">${g[1].map(c=>`<div class="card tile" onclick="go('course',${COURSES.indexOf(c)})"><h3>${c}</h3>${bar(pct(c))}<div class="muted">${fa(pct(c))}٪</div></div>`).join('')}</div>`).join('')}`,
+
+course:i=>`<h1>${COURSES[i]}</h1>${PODS.map((p,j)=>`<div class="card tile" onclick="go('pod',${i},${j})"><div class="row"><h3>${p}</h3><span class="muted">${status(COURSES[i],j)}</span></div>${bar(pct(COURSES[i],j))}</div>`).join('')}<button class="alt" onclick="go('courses')">بازگشت</button>`,
+
+pod:(i,j)=>{const c=COURSES[i];S.seen[c+'|'+j]=1;S.recent=[[i,j]];save();return `<h1>${c} · ${PODS[j]}</h1><div class="card"><h3>معرفی پودمان</h3><p class="muted">در این پودمان فیلم، جزوه و تمرین‌های مربوط به ${c} قرار می‌گیرد.</p>${bar(pct(c,j))}${status(c,j)}</div>
+${KINDS.map((k,n)=>{const id=key(c,j,n);return `<div class="card row"><span>${['🎬','📄','✏️'][n]} ${k} ${PODS[j]}</span><span><button class="alt" onclick="fav('${id}')">${S.favs.includes(id)?'★':'☆'}</button><button onclick="finish('${id}')">${S.done[id]?'✅ انجام شد':'ثبت تکمیل'}</button></span></div>`}).join('')}
+<button onclick="start(${i},${j})">📝 آزمون پایانی پودمان</button><button class="alt" onclick="go('course',${i})">بازگشت</button>`},
+
+files:()=>`<h1>فیلم‌ها و جزوه‌های من</h1><input id="q" placeholder="جست‌وجو..." oninput="list()">
+<select id="fk" onchange="list()"><option value="">همه محتواها</option>${KINDS.map((k,n)=>`<option value="${n}">${k}</option>`).join('')}<option value="f">ذخیره‌شده</option></select>
+<select id="fc" onchange="list()"><option value="">همه درس‌ها</option>${COURSES.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select>
+<select id="fp" onchange="list()"><option value="">همه پودمان‌ها</option>${PODS.map((p,i)=>`<option value="${i}">${p}</option>`).join('')}</select>
+<select id="so" onchange="list()"><option value="new">جدیدترین‌ها</option><option value="old">قدیمی‌ترین‌ها</option></select><div id="list">${items()}</div>`,
+
+exams:()=>`<h1>نمونه‌سؤالات و آزمون‌ها</h1>${[['درس‌های عمومی',GENERAL],['درس‌های تخصصی',SPECIAL]].map(g=>`<h2>${g[0]}</h2><div class="grid">${g[1].map(c=>tile(`go('epods',${COURSES.indexOf(c)})`,'📝',c)).join('')}</div>`).join('')}
+<h2>سابقه آزمون‌ها</h2>${S.results.length?S.results.map(r=>`<div class="card row"><span>${r.t}</span><b>${fa(r.p)}٪</b></div>`).join(''):'<p class="muted">هنوز آزمونی نداده‌اید.</p>'}`,
+
+epods:i=>`<h1>آزمون ${COURSES[i]}</h1>${PODS.map((p,j)=>`<div class="card row"><span>${p}<div class="muted">${fa((QUIZ[COURSES[i]]||QUIZ.default).length)} سؤال · بدون محدودیت زمان</div></span><button onclick="start(${i},${j})">شروع</button></div>`).join('')}`,
+
+quiz:()=>{const q=Q.qs[Q.n],done=Q.ans.filter(a=>a!==null).length;return `<div class="card"><div class="muted">${Q.t} · سؤال ${fa(Q.n+1)} از ${fa(Q.qs.length)} · پاسخ‌داده‌شده: ${fa(done)}</div><h2>${q[0]}</h2>
+${q[1].map((o,k)=>`<button class="opt ${Q.ans[Q.n]===k?'sel':''}" onclick="Q.ans[Q.n]=${k};render()">${o}</button>`).join('')}
+<button class="alt" ${Q.n?'':'disabled'} onclick="Q.n--;render()">قبلی</button><button class="alt" ${Q.n<Q.qs.length-1?'':'disabled'} onclick="Q.n++;render()">بعدی</button><button onclick="end()">پایان آزمون</button></div>`},
+
+result:()=>{const ok=Q.qs.filter((q,i)=>Q.ans[i]===q[2]).length,empty=Q.ans.filter(a=>a===null).length;return `<div class="card"><h2>نتیجه آزمون</h2><p class="ok">صحیح: ${fa(ok)}</p><p class="err">غلط: ${fa(Q.qs.length-ok-empty)}</p><p>بدون پاسخ: ${fa(empty)}</p><h1>${fa(Math.round(ok*100/Q.qs.length))}٪</h1></div>
+${Q.qs.map((q,i)=>Q.ans[i]===q[2]?'':`<div class="card"><b>مرور کنید:</b> ${q[0]}<div class="ok">پاسخ درست: ${q[1][q[2]]}</div></div>`).join('')}<button onclick="go('exams')">بازگشت به آزمون‌ها</button>`},
+
+teachers:()=>`<h1>معلمان و مدارس</h1><div class="card"><h3>🏫 ${esc(S.user.school)}</h3><p class="muted">اطلاعات مدرسه دارای اشتراک (نمونه)</p></div>
+<div class="grid">${COURSES.map((c,i)=>`<div class="card tile" onclick="go('course',${i})"><i>👤</i><h3>معلم ${c}</h3><div class="muted">نمونه · مشاهده محتوا</div></div>`).join('')}</div>`,
+
+progress:()=>{const done=COURSES.filter(c=>pct(c)==100).length,doing=COURSES.filter(c=>pct(c)>0&&pct(c)<100).length,n=S.results.length,avg=n?Math.round(S.results.reduce((a,r)=>a+r.p,0)/n):0,weak=[...new Set(S.results.filter(r=>r.p<60).map(r=>r.t))];
+return `<h1>پیشرفت تحصیلی</h1><div class="card"><p>درس‌های تکمیل‌شده: ${fa(done)}</p><p>در حال یادگیری: ${fa(doing)}</p><p>آزمون‌های داده‌شده: ${fa(n)}</p>${n?`<p>میانگین پاسخ صحیح: ${fa(avg)}٪</p><p>غلط یا بی‌پاسخ: ${fa(100-avg)}٪</p>`:''}</div>
+${weak.length?`<div class="card"><h3>نیازمند مرور</h3>${weak.map(t=>`<p>• ${t}</p>`).join('')}</div>`:''}
+${COURSES.map(c=>`<div class="card"><div class="row"><b>${c}</b><span>${fa(pct(c))}٪</span></div>${bar(pct(c))}<div class="muted">${PODS.map((p,j)=>p+': '+fa(pct(c,j))+'٪').join(' · ')}</div></div>`).join('')}`},
+
+favs:()=>`<h1>علاقه‌مندی‌ها</h1>${S.favs.length?S.favs.map(id=>{const[c,p,k]=id.split('|');return `<div class="card row"><span>${KINDS[k]} · ${c} · ${PODS[p]}</span><span><button onclick="go('pod',${COURSES.indexOf(c)},${p})">مشاهده</button><button class="alt" onclick="fav('${id}')">حذف</button></span></div>`}).join(''):'<p class="muted">هنوز چیزی ذخیره نکرده‌اید. در صفحه پودمان روی ☆ بزنید.</p>'}`,
+
+notes:()=>{const all=[['📚','درس جدید دانش فنی منتشر شد.','task'],['📝','آزمون جدید ریاضی اضافه شد.','exam'],['👩‍🏫','پیام معلم: پودمان اول را مرور کنید.','msg'],['🏫','اطلاعیه مدرسه: برنامه هفتگی به‌روز شد.','']];
+return `<h1>اعلان‌ها و پیام‌ها</h1>${all.map((x,i)=>x[2]&&!S.set[x[2]]?'':`<div class="card row"><span>${x[0]} ${x[1]}</span>${S.read.includes(i)?'<span class="muted">خوانده‌شده</span>':`<button class="alt" onclick="S.read.push(${i});save();render()">خواندم</button>`}</div>`).join('')}`},
+
+settings:()=>{const s=S.set,u=S.user,ck=(k,t)=>`<label><input type="checkbox" ${s[k]?'checked':''} onchange="setv('${k}',this.checked)">${t}</label>`;
+return `<h1>تنظیمات</h1>
+<div class="card"><h2>حساب کاربری</h2><p class="muted">${esc(u.phone)}</p><input value="${esc(u.name)}" onchange="S.user.name=this.value.trim()||S.user.name;save();toast('ذخیره شد')"></div>
+<div class="card"><h2>تجربه یادگیری</h2><label>هدف مطالعه روزانه (دقیقه)<input type="number" min="5" value="${s.goal}" onchange="setv('goal',+this.value)"></label><label>ساعت یادآوری مطالعه<input type="time" value="${s.remind}" onchange="setv('remind',this.value)"></label></div>
+<div class="card"><h2>اعلان‌ها</h2>${ck('exam','آزمون‌ها')}${ck('task','درس و تکالیف')}${ck('msg','پیام معلم')}</div>
+<div class="card"><h2>ظاهر و دسترس‌پذیری</h2>${ck('dark','حالت تاریک')}${ck('calm','کاهش حرکت‌ها')}<label>اندازه نوشته<select onchange="setv('size',+this.value)">${[[14,'کوچک'],[16,'معمولی'],[19,'بزرگ']].map(o=>`<option value="${o[0]}" ${s.size==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+<div class="card"><h2>امنیت و حریم خصوصی</h2><p class="muted">در این نسخه اطلاعات فقط روی همین دستگاه ذخیره می‌شود.</p><button onclick="S.user=null;save();go('home')">خروج از حساب</button></div>
+<div class="card"><h2>بازنشانی</h2><button class="alt" onclick="if(confirm('تنظیمات به حالت اولیه برگردد؟')){S.set=Object.assign({},DEF.set);save();render()}">بازنشانی تنظیمات</button></div>`},
+
+games:()=>`<h1>بازی جمع‌آوری توپ</h1><p class="muted">روی توپ بزن! هر ۵ توپ = ۱ امتیاز</p><div id="game"><div id="ball" style="top:130px;right:40%" onclick="hit()">⚽</div></div><p>توپ‌ها: <b id="hits">${fa(hits)}</b> · امتیاز کل: <b id="pts">${fa(S.points)}</b></p>
+<div class="card"><h2>نشان‌ها</h2>${[[10,'🥉 تازه‌کار'],[50,'🥈 کوشا'],[150,'🥇 استاد']].map(b=>`<p>${S.points>=b[0]?b[1]+' ✅':'🔒 '+b[1]+' ('+fa(b[0])+' امتیاز)'}</p>`).join('')}</div>
+<div class="card"><h2>دفتر امتیازات</h2>${S.log.length?S.log.map(l=>`<p>${l}</p>`).join(''):'<p class="muted">هنوز امتیازی ثبت نشده.</p>'}</div>`,
+
+support:()=>`<h1>پشتیبانی</h1><div class="card"><h2>ثبت درخواست</h2><select id="sub"><option>مشکل ورود</option><option>مشاهده فیلم</option><option>دانلود جزوه</option><option>آزمون</option><option>حساب کاربری</option></select><textarea id="txt" rows="3" placeholder="توضیح مشکل"></textarea><button onclick="ticket()">ثبت</button></div>
+${S.tickets.map(t=>`<div class="card"><b>پیگیری ${fa(t.id)} · ${t.s}</b><p>${esc(t.t)}</p><span class="muted">وضعیت: ثبت‌شده (نمونه)</span></div>`).join('')}
+<h2>سؤالات متداول</h2>${[['وارد حساب نمی‌شوم','شماره و کد تأیید را دوباره بررسی کنید.'],['فیلم پخش نمی‌شود','اتصال اینترنت را بررسی و صفحه را دوباره باز کنید.'],['جزوه دانلود نمی‌شود','فضای خالی دستگاه را بررسی کنید.'],['نتیجه آزمون کجاست؟','در بخش آزمون‌ها، قسمت سابقه.']].map(f=>`<details class="card"><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}`
+};
+
+// ---------- عملکردها ----------
+function fav(id){S.favs=S.favs.includes(id)?S.favs.filter(x=>x!==id):S.favs.concat(id);save();render()}
+function finish(id){if(S.done[id])return;S.done[id]=1;addPoints(5,'تکمیل محتوا');toast('۵ امتیاز گرفتی');render()}
+function setv(k,v){S.set[k]=v;save();apply();toast('ذخیره شد')}
+function items(q='',k='',c='',p='',so='new'){
+ let a=[];COURSES.forEach((n,i)=>PODS.forEach((pn,j)=>KINDS.forEach((kn,m)=>a.push({i,j,m,n,t:`${kn} ${n} - ${pn}`}))));
+ a=a.filter(x=>x.t.includes(q)&&(c===''||x.i==c)&&(p===''||x.j==p)&&(k===''||(k=='f'?S.favs.includes(key(x.n,x.j,x.m)):x.m==k)));
+ if(so=='new')a.reverse();
+ return a.map(x=>`<div class="card row"><span>${x.t}</span><button onclick="go('pod',${x.i},${x.j})">مشاهده</button></div>`).join('')||'<p class="muted">موردی پیدا نشد.</p>';
+}
+function list(){$('list').innerHTML=items($('q').value.trim(),$('fk').value,$('fc').value,$('fp').value,$('so').value)}
+let Q;
+function start(i,j){const qs=QUIZ[COURSES[i]]||QUIZ.default;Q={t:COURSES[i]+' · '+PODS[j],qs,n:0,ans:qs.map(()=>null)};go('quiz')}
+function end(){
+ if(Q.ans.includes(null)&&!confirm('بعضی سؤال‌ها بی‌پاسخ‌اند. آزمون تمام شود؟'))return;
+ const ok=Q.qs.filter((q,i)=>Q.ans[i]===q[2]).length;
+ S.results.unshift({t:Q.t,p:Math.round(ok*100/Q.qs.length)});
+ if(ok)addPoints(ok*2,'آزمون '+Q.t);
+ save();go('result');
+}
+let hits=0;
+function hit(){
+ hits++;if(hits%5==0)addPoints(1,'بازی توپ');
+ const g=$('game'),b=$('ball');
+ b.style.top=Math.random()*(g.clientHeight-56)+'px';
+ b.style.right=Math.random()*(g.clientWidth-56)+'px';
+ $('hits').textContent=fa(hits);$('pts').textContent=fa(S.points);
+}
+function ticket(){
+ const t=$('txt').value.trim();if(!t)return toast('توضیح مشکل را بنویس');
+ S.tickets.unshift({id:Math.floor(10000+Math.random()*90000),s:$('sub').value,t});save();render();toast('درخواست ثبت شد');
+}
+
+go(S.user?'dash':'home');
+</script>
+</body>
+</html>
